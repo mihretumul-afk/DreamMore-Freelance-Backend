@@ -349,72 +349,86 @@ Route::prefix('v1')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index']);
 
         // User management
-        Route::get('/users', [UserController::class, 'index']);
-        Route::get('/users/{user}', [UserController::class, 'show']);
-        Route::put('/users/{user}/status', [UserController::class, 'updateStatus']);
-        Route::put('/users/{user}/role', [UserController::class, 'updateRole']);
-        Route::delete('/users/{user}', [UserController::class, 'destroy']);
+        Route::middleware('permission:users.view')->group(function () {
+            Route::get('/users', [UserController::class, 'index']);
+            Route::get('/users/{user}', [UserController::class, 'show']);
+            Route::put('/users/{user}/status', [UserController::class, 'updateStatus']);
+            Route::put('/users/{user}/role', [UserController::class, 'updateRole']);
+            Route::delete('/users/{user}', [UserController::class, 'destroy']);
+        });
 
         // Verification & credential management
-        Route::get('/verifications', [VerificationController::class, 'index']);
-        Route::get('/verifications/{verification}', [VerificationController::class, 'show']);
-        Route::put('/verifications/{verification}/approve', [VerificationController::class, 'approve']);
-        Route::put('/verifications/{verification}/reject', [VerificationController::class, 'reject']);
+        Route::middleware('permission:users.verify')->group(function () {
+            Route::get('/verifications', [VerificationController::class, 'index']);
+            Route::get('/verifications/{verification}', [VerificationController::class, 'show']);
+            Route::put('/verifications/{verification}/approve', [VerificationController::class, 'approve']);
+            Route::put('/verifications/{verification}/reject', [VerificationController::class, 'reject']);
 
-        Route::get('/credentials/{credential}', [VerificationController::class, 'showCredential']);
-        Route::get('/credentials/{credential}/download', [VerificationController::class, 'downloadCredential']);
-        Route::put('/credentials/{credential}/approve', [VerificationController::class, 'approveCredential']);
-        Route::put('/credentials/{credential}/reject', [VerificationController::class, 'rejectCredential']);
-        Route::put('/credentials/{credential}/resubmit', [VerificationController::class, 'requestResubmissionCredential']);
+            Route::get('/credentials/{credential}', [VerificationController::class, 'showCredential']);
+            Route::get('/credentials/{credential}/download', [VerificationController::class, 'downloadCredential']);
+            Route::put('/credentials/{credential}/approve', [VerificationController::class, 'approveCredential']);
+            Route::put('/credentials/{credential}/reject', [VerificationController::class, 'rejectCredential']);
+            Route::put('/credentials/{credential}/resubmit', [VerificationController::class, 'requestResubmissionCredential']);
 
-        // Job moderation
-        Route::get('/jobs', [AdminJobController::class, 'index']);
-        Route::put('/jobs/{job}/status', [AdminJobController::class, 'moderate']);
-        Route::delete('/jobs/{job}', [AdminJobController::class, 'destroy']);
+            // Freelancer approval
+            Route::get('/freelancers', [FreelancerApprovalController::class, 'index']);
+            Route::get('/freelancers/{freelancer}', [FreelancerApprovalController::class, 'show']);
+            Route::put('/freelancers/{freelancer}/approve', [FreelancerApprovalController::class, 'approve']);
+            Route::put('/freelancers/{freelancer}/reject', [FreelancerApprovalController::class, 'reject']);
+        });
+
+        // Job moderation, categories & skills
+        Route::middleware('permission:jobs.view')->group(function () {
+            Route::get('/jobs', [AdminJobController::class, 'index']);
+            Route::put('/jobs/{job}/status', [AdminJobController::class, 'moderate']);
+            Route::delete('/jobs/{job}', [AdminJobController::class, 'destroy']);
+
+            // Category management
+            Route::get('/categories', [AdminCategoryController::class, 'index']);
+            Route::post('/categories', [AdminCategoryController::class, 'store']);
+            Route::put('/categories/{category}', [AdminCategoryController::class, 'update']);
+            Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy']);
+
+            // Skill management
+            Route::get('/skills', [AdminSkillController::class, 'index']);
+            Route::post('/skills', [AdminSkillController::class, 'store']);
+            Route::put('/skills/{skill}', [AdminSkillController::class, 'update']);
+            Route::delete('/skills/{skill}', [AdminSkillController::class, 'destroy']);
+        });
 
         // Reports / disputes
-        Route::get('/reports', [ReportController::class, 'index']);
-        Route::get('/reports/{report}', [ReportController::class, 'show']);
-        Route::post('/reports/{report}/notes', [ReportController::class, 'addNote']);
-        Route::put('/reports/{report}/resolve', [ReportController::class, 'resolve']);
-        Route::delete('/reports/{report}', [ReportController::class, 'dismiss']);
-        Route::delete('/reports/{report}/delete', [ReportController::class, 'destroy']);
+        Route::middleware('permission:disputes.view')->group(function () {
+            Route::get('/reports', [ReportController::class, 'index']);
+            Route::get('/reports/{report}', [ReportController::class, 'show']);
+            Route::post('/reports/{report}/notes', [ReportController::class, 'addNote']);
+            Route::put('/reports/{report}/resolve', [ReportController::class, 'resolve']);
+            Route::delete('/reports/{report}', [ReportController::class, 'dismiss']);
+            Route::delete('/reports/{report}/delete', [ReportController::class, 'destroy']);
+        });
 
         // Contact messages
-        Route::get('/contacts', [AdminContactMessageController::class, 'index']);
-        Route::get('/contacts/{contactMessage}', [AdminContactMessageController::class, 'show']);
-        Route::patch('/contacts/{contactMessage}', [AdminContactMessageController::class, 'updateStatus']);
-        Route::delete('/contacts/{contactMessage}', [AdminContactMessageController::class, 'destroy']);
-
-        // Category management
-        Route::get('/categories', [AdminCategoryController::class, 'index']);
-        Route::post('/categories', [AdminCategoryController::class, 'store']);
-        Route::put('/categories/{category}', [AdminCategoryController::class, 'update']);
-        Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy']);
-
-        // Skill management
-        Route::get('/skills', [AdminSkillController::class, 'index']);
-        Route::post('/skills', [AdminSkillController::class, 'store']);
-        Route::put('/skills/{skill}', [AdminSkillController::class, 'update']);
-        Route::delete('/skills/{skill}', [AdminSkillController::class, 'destroy']);
+        Route::middleware('permission:contacts.manage')->group(function () {
+            Route::get('/contacts', [AdminContactMessageController::class, 'index']);
+            Route::get('/contacts/{contactMessage}', [AdminContactMessageController::class, 'show']);
+            Route::patch('/contacts/{contactMessage}', [AdminContactMessageController::class, 'updateStatus']);
+            Route::delete('/contacts/{contactMessage}', [AdminContactMessageController::class, 'destroy']);
+        });
 
         // Platform settings
-        Route::get('/settings', [SettingController::class, 'index']);
-        Route::put('/settings', [SettingController::class, 'update']);
-
-        // Freelancer approval
-        Route::get('/freelancers', [FreelancerApprovalController::class, 'index']);
-        Route::get('/freelancers/{freelancer}', [FreelancerApprovalController::class, 'show']);
-        Route::put('/freelancers/{freelancer}/approve', [FreelancerApprovalController::class, 'approve']);
-        Route::put('/freelancers/{freelancer}/reject', [FreelancerApprovalController::class, 'reject']);
+        Route::middleware('permission:settings.view')->group(function () {
+            Route::get('/settings', [SettingController::class, 'index']);
+            Route::put('/settings', [SettingController::class, 'update']);
+        });
 
         // RBAC: Roles
-        Route::get('/roles', [RoleController::class, 'index']);
-        Route::post('/roles', [RoleController::class, 'store']);
-        Route::get('/roles/{role}', [RoleController::class, 'show']);
-        Route::put('/roles/{role}', [RoleController::class, 'update']);
-        Route::delete('/roles/{role}', [RoleController::class, 'destroy']);
-        Route::put('/roles/{role}/permissions', [RoleController::class, 'syncPermissions']);
+        Route::middleware('permission:roles.view')->group(function () {
+            Route::get('/roles', [RoleController::class, 'index']);
+            Route::post('/roles', [RoleController::class, 'store']);
+            Route::get('/roles/{role}', [RoleController::class, 'show']);
+            Route::put('/roles/{role}', [RoleController::class, 'update']);
+            Route::delete('/roles/{role}', [RoleController::class, 'destroy']);
+            Route::put('/roles/{role}/permissions', [RoleController::class, 'syncPermissions']);
+        });
 
         // RBAC: Permissions
         Route::get('/permissions', [PermissionController::class, 'index']);
@@ -433,23 +447,27 @@ Route::prefix('v1')->group(function () {
         Route::put('/account/password', [AdminSecurityController::class, 'updatePassword']);
 
         // Finance
-        Route::get('/finance/dashboard', [FinanceController::class, 'dashboard']);
-        Route::get('/finance/payments', [FinanceController::class, 'payments']);
-        Route::get('/finance/withdrawals', [FinanceController::class, 'withdrawals']);
-        Route::post('/finance/withdrawals/{withdrawal}/approve', [FinanceController::class, 'approveWithdrawal']);
-        Route::delete('/finance/withdrawals/{withdrawal}', [FinanceController::class, 'deleteWithdrawal']);
-        Route::delete('/finance/payments/{payment}', [FinanceController::class, 'deletePayment']);
-        
-        // Platform Revenue Management
-        Route::get('/finance/platform-revenue', [FinanceController::class, 'getPlatformRevenue']);
-        Route::get('/finance/banks', [FinanceController::class, 'banks']);
-        Route::post('/finance/withdraw-revenue', [FinanceController::class, 'withdrawPlatformRevenue']);
-        Route::post('/finance/add-funds', [FinanceController::class, 'addPlatformFunds']);
-        Route::post('/finance/add-funds/reconcile/{reference}', [FinanceController::class, 'reconcileDeposit']);
-        Route::post('/finance/add-funds/reconcile-all', [FinanceController::class, 'reconcileAllDeposits']);
+        Route::middleware('permission:finance.view')->group(function () {
+            Route::get('/finance/dashboard', [FinanceController::class, 'dashboard']);
+            Route::get('/finance/payments', [FinanceController::class, 'payments']);
+            Route::get('/finance/withdrawals', [FinanceController::class, 'withdrawals']);
+            Route::post('/finance/withdrawals/{withdrawal}/approve', [FinanceController::class, 'approveWithdrawal']);
+            Route::delete('/finance/withdrawals/{withdrawal}', [FinanceController::class, 'deleteWithdrawal']);
+            Route::delete('/finance/payments/{payment}', [FinanceController::class, 'deletePayment']);
+            
+            // Platform Revenue Management
+            Route::get('/finance/platform-revenue', [FinanceController::class, 'getPlatformRevenue']);
+            Route::get('/finance/banks', [FinanceController::class, 'banks']);
+            Route::post('/finance/withdraw-revenue', [FinanceController::class, 'withdrawPlatformRevenue']);
+            Route::post('/finance/add-funds', [FinanceController::class, 'addPlatformFunds']);
+            Route::post('/finance/add-funds/reconcile/{reference}', [FinanceController::class, 'reconcileDeposit']);
+            Route::post('/finance/add-funds/reconcile-all', [FinanceController::class, 'reconcileAllDeposits']);
+        });
 
         // Audit logs
-        Route::get('/audit-logs', [AdminUserController::class, 'auditLogs']);
+        Route::middleware('permission:audit_logs.view')->group(function () {
+            Route::get('/audit-logs', [AdminUserController::class, 'auditLogs']);
+        });
     });
 
     Route::middleware('auth:sanctum')->group(function () {

@@ -36,15 +36,18 @@ class UserResource extends JsonResource
             'employer_profile' => $this->whenLoaded('employerProfile'),
         ];
 
-        // Admin RBAC data — included when the user is an admin and the
-        // relationships are loaded (auth/me loads them for admin users).
-        if ($this->isAdmin() && $this->relationLoaded('adminRoles')) {
-            $data['admin_roles'] = $this->adminRoles->map(fn ($role) => [
+        // Admin RBAC data — included whenever the user is an admin.
+        if ($this->isAdmin()) {
+            $roles = $this->relationLoaded('adminRoles')
+                ? $this->adminRoles
+                : $this->adminRoles()->with('permissions:id,slug,name,group')->get();
+
+            $data['admin_roles'] = $roles->map(fn ($role) => [
                 'id' => $role->id,
                 'slug' => $role->slug,
                 'name' => $role->name,
                 'is_system' => $role->is_system,
-            ]);
+            ])->values()->all();
             $data['is_super_admin'] = $this->isSuperAdmin();
             $data['all_permissions'] = $this->getAllPermissions()->values()->all();
         }

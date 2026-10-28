@@ -47,12 +47,15 @@ class AuthController extends BaseApiController
         );
 
         $user = $result['user'];
+        if ($user->isAdmin()) {
+            $user->load(['adminRoles.permissions']);
+        }
         $userData = (new UserResource($user))->resolve($request);
 
         // Ensure roles and permissions are attached to the login response for immediate sidebar rendering
         $userData['roles'] = method_exists($user, 'getRoleNames') ? $user->getRoleNames() : [$user->role];
-        $userData['permissions'] = method_exists($user, 'getAllPermissions') 
-            ? $user->getAllPermissions()->pluck('name')->values() 
+        $userData['permissions'] = $user->isAdmin()
+            ? $user->getAllPermissions()->values()->all()
             : [];
 
         return $this->sendResponse([
@@ -68,15 +71,18 @@ class AuthController extends BaseApiController
     {
         $user = $request->user();
         $relations = ['freelancerProfile', 'employerProfile'];
+        if ($user->isAdmin()) {
+            $relations[] = 'adminRoles.permissions';
+        }
         $user->load($relations);
 
-        // Convert user resource and inject flat Spatie permission array for frontend sidebar routing
+        // Convert user resource and inject flat permission array for frontend sidebar routing
         $userData = (new UserResource($user))->resolve($request);
 
         // Explicitly attach flat roles and permission string arrays
         $userData['roles'] = method_exists($user, 'getRoleNames') ? $user->getRoleNames() : [$user->role];
-        $userData['permissions'] = method_exists($user, 'getAllPermissions') 
-            ? $user->getAllPermissions()->pluck('name')->values() 
+        $userData['permissions'] = $user->isAdmin()
+            ? $user->getAllPermissions()->values()->all()
             : [];
 
         return $this->sendResponse(

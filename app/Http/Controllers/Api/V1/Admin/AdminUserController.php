@@ -80,7 +80,8 @@ class AdminUserController extends BaseApiController
      */
     public function show(Request $request, User $user): JsonResponse
     {
-        if (!$request->user()->hasPermission('admins.view')) {
+        // An admin is always allowed to view their own profile and assigned permissions
+        if ($request->user()->id !== $user->id && !$request->user()->hasPermission('admins.view')) {
             return $this->sendForbidden('You do not have permission to view admin users.');
         }
 
